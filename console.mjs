@@ -1,3 +1,4 @@
+import { authorize, remote } from './auth.mjs';
 import { createServer } from 'node:http';
 import { readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 
@@ -9,13 +10,20 @@ for (const product of readdirSync('flags', { withFileTypes: true }).filter((d) =
     paths.set(id, 'flags/' + id + '.json');
   }
 }
-createServer((req, res) => {
+createServer(async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Referrer-Policy', 'no-referrer');
   const send = (status, data) => {
     res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     res.end(JSON.stringify(data));
   };
   const host = req.headers.host;
-  if (!['localhost:10311', '127.0.0.1:10311'].includes(host)) return send(403, 'Invalid host');
+  if (req.method === 'GET' && req.url === '/health') return send(200, 'OK');
+  try {
+    if (!(await authorize(req, res))) return;
+  } catch {
+    return send(502, 'Sign-in unavailable');
+  }
   try {
     if (req.method === 'GET' && req.url === '/') {
       res.writeHead(200, {
@@ -24,7 +32,9 @@ createServer((req, res) => {
         'Content-Security-Policy':
           "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'",
       });
-      return res.end(readFileSync('index.html'));
+      return res.end(readFileSync('index.html', 'utf8').replace('<!-- account -->', remote
+        ? '<form method="post" action="/auth/logout"><button>Sign out</button></form>'
+        : '<span>Local console</span>'));
     }
     if (req.method === 'GET' && req.url === '/flags') {
       return send(
@@ -39,7 +49,7 @@ createServer((req, res) => {
       );
     }
     if (req.method !== 'PUT' || req.url !== '/flags') return send(404, 'Not found');
-    if (req.headers.origin !== 'http://' + host || req.headers['content-type'] !== 'application/json')
+    if (req.headers.origin !== (remote ? process.env.CONSOLE_ORIGIN : 'http://' + host) || req.headers['content-type'] !== 'application/json')
       return send(403, 'Invalid origin');
     let body = '';
     req.on('data', (chunk) => {

@@ -32,6 +32,29 @@ on loopback. For remote consumers, expose only the single-flag evaluation route 
 On macOS, `bash ops/tunnel.sh flags.example.com` provisions a Cloudflare Tunnel with this
 restriction. Requires an authenticated cloudflared CLI, jq and a hostname you control.
 
+## Owner-only HTTPS console
+
+The default console accepts only local host names. To require Vertile Auth, provision a
+confidential client with PKCE, Google as its only provider and closed registration. Disable
+Google sign-up at the issuer and pre-register the owner's verified Google identity. Register
+the exact callback URL `https://flags.example.com/auth/callback`. Configure the console in
+`.private/console.env` (mode 0600), then recreate the console container.
+
+```dotenv
+CONSOLE_ORIGIN=https://flags.example.com
+AUTH_ISSUER=https://auth-flags.example.com
+AUTH_CLIENT_ID=vertile-flags
+AUTH_CLIENT_SECRET=replace-with-confidential-client-secret
+AUTH_OWNER_SUB=replace-with-pre-provisioned-issuer-user-id
+```
+
+Route only `/`, `/flags`, `/auth/callback` and `/auth/logout` to port 10311, preserving the
+public Host header. Keep the OFREP route on port 10310. Never rewrite an external request's
+Host to localhost. With remote access configured, the local root redirects to HTTPS and
+local management requests are denied. The server exchanges a one-time code, checks the
+issuer's verified userinfo against the configured subject and keeps sessions in memory for
+up to eight hours. Signing out or restarting the console invalidates the session.
+
 ## Deploy from main on macOS
 
 Use a separate checkout for the running service. Provision it once with the commands above.

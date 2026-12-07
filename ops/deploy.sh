@@ -12,6 +12,6 @@ git merge --ff-only "$sha"
 test "$(git rev-parse HEAD)" = "$sha"
 docker compose up -d --force-recreate
 curl -fsS --retry 8 --retry-connrefused --retry-delay 1 http://127.0.0.1:10310/health >/dev/null
-curl -fsS --retry 8 --retry-connrefused --retry-delay 1 http://127.0.0.1:10311/flags >/dev/null
+curl -fsS --retry 8 --retry-connrefused --retry-delay 1 http://127.0.0.1:10311/health >/dev/null
 echo "$sha" > .private/deployed-sha
 echo "$(date -u) deployed $sha"

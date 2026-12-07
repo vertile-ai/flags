@@ -10,11 +10,15 @@ services:
   console:
     image: node:24-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
     restart: unless-stopped
+    env_file:
+      - path: ./.private/console.env
+        required: false
     user: node
     working_dir: /app
     command: ["node", "console.mjs"]
     ports: ["127.0.0.1:10311:10311"]
     volumes:
+      - ./auth.mjs:/app/auth.mjs:ro
       - ./console.mjs:/app/console.mjs:ro
       - ./index.html:/app/index.html:ro
       - ./flags:/app/flags
