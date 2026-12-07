@@ -1,0 +1,8 @@
+.private/
+.artifacts/
+node_modules/
+
+sdk/rust/target/
+sdk/java/target/
+
+/flags/

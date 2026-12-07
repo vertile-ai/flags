@@ -1,0 +1,20 @@
+name: vertile-flags
+services:
+  relay:
+    image: thomaspoignant/go-feature-flag:v1.59.1@sha256:52cc70af22294baef2e5896374ccad59997294dd6c9c0167975e9373c4e4d539
+    restart: unless-stopped
+    ports: ["127.0.0.1:10310:1031"]
+    volumes:
+      - ./.private/goff-proxy.yaml:/goff/goff-proxy.yaml:ro
+      - ./flags:/flags:ro
+  console:
+    image: node:24-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
+    restart: unless-stopped
+    user: node
+    working_dir: /app
+    command: ["node", "console.mjs"]
+    ports: ["127.0.0.1:10311:10311"]
+    volumes:
+      - ./console.mjs:/app/console.mjs:ro
+      - ./index.html:/app/index.html:ro
+      - ./flags:/app/flags

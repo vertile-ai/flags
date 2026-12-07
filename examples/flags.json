@@ -1,0 +1,6 @@
+{
+  "notes.create": {
+    "variations": { "on": true, "off": false },
+    "defaultRule": { "variation": "on" }
+  }
+}

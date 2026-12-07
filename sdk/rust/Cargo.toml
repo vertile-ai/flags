@@ -1,0 +1,9 @@
+[package]
+name = "vertile-flags-example"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+open-feature = "0.3.0"
+open-feature-ofrep = "0.1.3"
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "time"] }
