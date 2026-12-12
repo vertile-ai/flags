@@ -16,7 +16,15 @@ const random = () => randomBytes(32).toString('base64url');
 const hash = (s) => createHash('sha256').update(s).digest('base64url');
 const cookie = (name, value, seconds) =>
   '__Host-' + name + '=' + value + '; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=' + seconds;
-const sessions = new Set();
+const activeSessions = new Set();
+const localSessions = {
+  add(id) {
+    activeSessions.add(id);
+    setTimeout(() => activeSessions.delete(id), 8 * 3600 * 1000).unref();
+  },
+  has: (id) => activeSessions.has(id),
+  delete: (id) => activeSessions.delete(id),
+};
 
 async function isOwner(code, verifier) {
   const token = await fetch(issuer + '/api/auth/oauth2/token', {
@@ -40,7 +48,7 @@ async function isOwner(code, verifier) {
 }
 
 // Return true only when the request may reach the flag store.
-export async function authorize(req, res) {
+export async function authorize(req, res, url, sessions = localSessions) {
   const local = ['localhost:10311', '127.0.0.1:10311'].includes(req.headers.host);
   const stop = (status, message, headers = {}) => {
     res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8', ...headers });
@@ -49,29 +57,28 @@ export async function authorize(req, res) {
   };
   if (!remote && local) return true;
   if (!remote || 'https://' + req.headers.host !== origin) {
-    if (local && req.method === 'GET' && req.url === '/') return stop(302, '', { Location: origin });
+    if (local && req.method === 'GET' && url.pathname === '/') return stop(302, '', { Location: origin });
     return stop(403, 'Forbidden');
   }
   const cookies = Object.fromEntries((req.headers.cookie || '').split(/; */).map((s) => s.split('=')));
   const session = cookies['__Host-flags'];
-  if (req.method === 'POST' && req.url === '/auth/logout' && req.headers.origin === origin) {
-    sessions.delete(session);
+  if (req.method === 'POST' && url.pathname === '/auth/logout' && req.headers.origin === origin) {
+    await sessions.delete(session);
     return stop(303, '', { Location: '/', 'Set-Cookie': cookie('flags', '', 0) });
   }
-  if (req.method === 'GET' && req.url.startsWith('/auth/callback?')) {
-    const query = new URLSearchParams(req.url.slice(req.url.indexOf('?') + 1));
+  if (req.method === 'GET' && url.pathname === '/auth/callback') {
+    const query = url.searchParams;
     const verifier = cookies['__Host-verifier'];
     res.setHeader('Set-Cookie', cookie('verifier', '', 0));
     if (!verifier || query.get('state') !== hash('state:' + verifier) ||
         query.get('iss') !== issuer || !query.get('code')) return stop(403, 'Invalid sign-in.');
     if (!(await isOwner(query.get('code'), verifier))) return stop(403, 'Access denied.');
     const id = random();
-    sessions.add(id);
-    setTimeout(() => sessions.delete(id), 8 * 3600 * 1000).unref();
+    await sessions.add(id);
     return stop(303, '', { Location: '/', 'Set-Cookie': [cookie('verifier', '', 0), cookie('flags', id, 28800)] });
   }
-  if (sessions.has(session)) return true;
-  if (req.method !== 'GET' || req.url !== '/') return stop(401, 'Sign in required.');
+  if (await sessions.has(session)) return true;
+  if (req.method !== 'GET' || url.pathname !== '/') return stop(401, 'Sign in required.');
   const verifier = random();
   const params = new URLSearchParams({
     client_id: client, redirect_uri: callback, response_type: 'code', scope: 'openid email profile',

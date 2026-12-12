@@ -6,3 +6,6 @@ sdk/rust/target/
 sdk/java/target/
 
 /flags/
+
+.vercel/
+.env*

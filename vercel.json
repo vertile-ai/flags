@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "outputDirectory": "public",
+  "regions": ["syd1"],
+  "fluid": true,
+  "functions": {
+    "api/dispatch.mjs": { "includeFiles": "index.html" }
+  },
+  "routes": [
+    { "src": "^/$", "dest": "/api/dispatch?route=/" },
+    { "src": "^/(flags|auth/callback|auth/logout|health|ofrep/v1/evaluate/flags/[a-z0-9][a-z0-9.-]*)$", "dest": "/api/dispatch?route=/$1" },
+    { "src": "^/.*$", "status": 404 }
+  ]
+}

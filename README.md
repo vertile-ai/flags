@@ -110,3 +110,21 @@ A stale value can persist for the life of a process during an outage.
 - **Other runtimes** — POST `/ofrep/v1/evaluate/flags/<key>` with Bearer authentication,
   `Content-Type: application/json` and `{"context":{"targetingKey":"service"}}`. Accept only
   HTTP 200 with a boolean `value`. Bound the request time and keep redirects disabled.
+
+## Deploy on Vercel with Postgres
+
+The Vercel project serves the console and the same authenticated single-flag OFREP
+endpoint using Functions. A Postgres schema stores flag sets, boolean defaults and console
+sessions. No scheduled jobs, background polling or object storage are required.
+
+1. Apply `schema.sql` to the target database and run `node ops/import-flags.mjs <existing-service-directory>`
+   with a direct `DATABASE_URL`. Use a fresh schema. The import hashes the existing keys
+   and preserves the current flag values. It accepts global on/off flags.
+2. Deploy the Flags-specific Vertile Auth instance separately, using its dedicated database
+   and the existing issuer origin, client registration, Google callback and owner subject.
+   Route only the issuer's discovery, login and OAuth endpoints and assets.
+3. Set the five owner-only environment variables above and a pooled `DATABASE_URL` in
+   the Flags project. Point the existing console domain at that project. Both Vercel
+   projects can use the same Neon project with separate logical databases and credentials.
+4. Check the public API with the existing credentials against the migrated values, test the
+   console login and verify a separate product's key cannot evaluate the selected flag.
