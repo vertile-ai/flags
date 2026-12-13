@@ -20,15 +20,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: npm install --global vercel@65.17.0
       - name: Deploy production
         env:
           VERCEL_TOKEN: ${{ secrets.FLAGS_VERCEL_TOKEN }}
           VERCEL_ORG_ID: team_G0mB5zZT7Slk8ZtKfdcL47xJ
           VERCEL_PROJECT_ID: prj_XaVHga9T1nyC9kKrNbPPhTQUHaCC
-        run: |
-          deploy_dir=$(mktemp -d)
-          git archive "$GITHUB_SHA" | tar -x -C "$deploy_dir"
-          cd "$deploy_dir"
-          vercel deploy --prod --yes --scope jazelly2-s-projects \
-            --token "$VERCEL_TOKEN" --meta "flagsCiSha=$GITHUB_SHA"
+        run: node ops/deploy-vercel.mjs
