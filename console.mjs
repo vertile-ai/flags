@@ -1,12 +1,13 @@
 import { consoleHandler } from './console-handler.mjs';
+import { environments } from './environments.mjs';
 import { createServer } from 'node:http';
 import { readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const paths = new Map();
 for (const product of readdirSync('flags', { withFileTypes: true }).filter((d) => d.isDirectory())) {
-  for (const file of readdirSync('flags/' + product.name).filter((f) => f.endsWith('.json'))) {
-    const id = product.name + '/' + file.slice(0, -5);
+  for (const environment of Object.keys(environments)) {
+    const id = product.name + '/' + environment;
     paths.set(id, 'flags/' + id + '.json');
   }
 }

@@ -1,8 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { authorize, remote } from './auth.mjs';
+import { environments } from './environments.mjs';
 
 export function consoleHandler(flags) {
-  const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8').replace(
+  const tabs = Object.entries(environments).map(([name, label]) =>
+    `<button value="${name}">${label}</button>`,
+  ).join('');
+  const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8').replace('<!-- environments -->', tabs).replace(
     '<!-- account -->',
     remote ? '<form method="post" action="/auth/logout"><button>Sign out</button></form>'
       : '<span>Local console</span>',

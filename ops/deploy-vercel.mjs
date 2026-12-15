@@ -9,7 +9,7 @@ if (!GITHUB_SHA || !VERCEL_TOKEN || !VERCEL_ORG_ID || !VERCEL_PROJECT_ID) {
 
 const name = 'vertile-flags';
 const pathnames = execFileSync('git', [
-  'ls-files', '-z', '--', 'api', 'public', 'auth.mjs', 'console-handler.mjs',
+  'ls-files', '-z', '--', 'api', 'public', 'auth.mjs', 'console-handler.mjs', 'environments.mjs',
   'index.html', 'package.json', 'pnpm-lock.yaml', 'postgres.mjs', 'vercel.json',
 ], { encoding: 'utf8' }).split('\0').filter(Boolean);
 

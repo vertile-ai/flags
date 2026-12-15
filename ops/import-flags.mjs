@@ -2,15 +2,15 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import pg from 'pg';
+import { environments } from '../environments.mjs';
 
 const [source] = process.argv.slice(2);
 if (!source || !process.env.DATABASE_URL) throw new Error('Pass the existing service directory and set DATABASE_URL');
 const sets = [];
 for (const product of readdirSync(join(source, 'flags'), { withFileTypes: true })) {
   if (!product.isDirectory()) continue;
-  for (const file of readdirSync(join(source, 'flags', product.name))) {
-    if (!file.endsWith('.json')) continue;
-    const environment = file.slice(0, -5);
+  for (const environment of Object.keys(environments)) {
+    const file = environment + '.json';
     const id = product.name + '/' + environment;
     const token = readFileSync(join(source, '.private', product.name + '-' + environment + '.key'), 'utf8').trim();
     if (!/^[a-f0-9]{64}$/.test(token)) throw new Error('Invalid API key for ' + id);

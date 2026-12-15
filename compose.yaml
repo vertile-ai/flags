@@ -21,5 +21,6 @@ services:
       - ./auth.mjs:/app/auth.mjs:ro
       - ./console.mjs:/app/console.mjs:ro
       - ./console-handler.mjs:/app/console-handler.mjs:ro
+      - ./environments.mjs:/app/environments.mjs:ro
       - ./index.html:/app/index.html:ro
       - ./flags:/app/flags

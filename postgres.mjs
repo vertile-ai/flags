@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto';
 import { attachDatabasePool } from '@vercel/functions';
 import pg from 'pg';
+import { environments } from './environments.mjs';
 
 const digest = (value) => createHash('sha256').update(value).digest('hex');
+const names = Object.keys(environments);
 
 export function createPostgresStore(connectionString) {
   if (!connectionString) throw new Error('DATABASE_URL is required');
@@ -11,10 +13,15 @@ export function createPostgresStore(connectionString) {
 
   return {
     async list() {
-      const { rows } = await pool.query('SELECT set_id AS id, key, enabled FROM vertile_flags.flag ORDER BY set_id, key');
+      const { rows } = await pool.query(
+        `SELECT set_id AS id, key, enabled FROM vertile_flags.flag
+         WHERE split_part(set_id, '/', 2) = ANY($1) ORDER BY set_id, key`,
+        [names],
+      );
       return rows;
     },
     async update(id, key, enabled) {
+      if (!names.includes(id.split('/')[1])) return false;
       const result = await pool.query(
         'UPDATE vertile_flags.flag SET enabled = $3 WHERE set_id = $1 AND key = $2',
         [id, key, enabled],
@@ -25,8 +32,8 @@ export function createPostgresStore(connectionString) {
       const { rows: [row] } = await pool.query(
         `SELECT f.enabled FROM vertile_flags.flag_set s
          LEFT JOIN vertile_flags.flag f ON f.set_id = s.id AND f.key = $2
-         WHERE s.key_hash = $1`,
-        [digest(token), key],
+         WHERE s.key_hash = $1 AND split_part(s.id, '/', 2) = ANY($3)`,
+        [digest(token), key, names],
       );
       return row;
     },

@@ -2,8 +2,17 @@
 
 Self-host a [GO Feature Flag](https://github.com/thomaspoignant/go-feature-flag) relay
 with a local web console and [OpenFeature](https://openfeature.dev/) clients.
-Each product has its own development, staging and production keys. The console edits
-boolean defaults without exposing credentials to the browser.
+The console opens on **Production** for live users. **Local** uses the existing
+`development` key for each product. A server selects its flag set with its credential.
+Both can use the same hosted endpoint. The console keeps the credentials out of the browser.
+
+| Console | Flag set | Server key |
+| --- | --- | --- |
+| Production | `<product>/production` | `.private/<product>-production.key` |
+| Local | `<product>/development` | `.private/<product>-development.key` |
+
+Local changes affect every app connected to that service with the same development key.
+Use an isolated Docker instance for a private test. Its files are independent of the hosted database.
 
 ## Operate the service
 
@@ -68,12 +77,13 @@ Check `~/Library/Logs/ai.vertile.flags.deploy.log` and `.private/deployed-sha` f
 
 ## Add a product
 
-1. Add a directory under `flags/` with `development.json`, `staging.json` and `production.json`.
+1. Add a directory under `flags/` with `production.json` and `development.json`.
    Use the same keys across environments. Start from a single boolean such as
    `{"editor.preview":{"variations":{"on":true,"off":false},"defaultRule":{"variation":"off"}}}`.
    Keep secrets and personal data out of flag files.
-2. Run `node setup.mjs` and `docker compose restart relay console` for a new product. Existing
-   sets pick up edits to their flags without a restart.
+2. Run `node setup.mjs` and `docker compose up -d --force-recreate relay console` when adding a product
+   or changing the environment list. Setup reuses the matching keys and ignores unused files.
+   Existing sets pick up edits to their flags without a restart.
 3. Provision the matching `.private/<product>-<environment>.key` as the server secret
    `VERTILE_FLAGS_KEY`. Set `OFREP_ENDPOINT` to `http://127.0.0.1:10310` on this host or
    `https://flags.example.com` elsewhere. Use no trailing slash. Do not ship a key in browser,

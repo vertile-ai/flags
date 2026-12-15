@@ -155,8 +155,8 @@
   </header>
   <main>
     <h1>Feature flags</h1>
-    <p>Manage the default behaviour of each product. Changes apply to the selected environment only.</p>
-    <nav aria-label="Environment"></nav>
+    <p>Production affects live users. Local controls apps using a development key.</p>
+    <nav aria-label="Environment"><!-- environments --></nav>
     <section aria-label="Flags"></section>
     <footer role="status"></footer>
   </main>
@@ -164,19 +164,11 @@
     const nav = document.querySelector('nav'),
       list = document.querySelector('section'),
       statusLine = document.querySelector('footer');
-    let env = 'development';
-    for (const name of ['development', 'staging', 'production']) {
-      const tab = document.createElement('button');
-      tab.textContent = name[0].toUpperCase() + name.slice(1);
-      tab.onclick = () => {
-        env = name;
-        load();
-      };
-      nav.append(tab);
-    }
-    async function load() {
-      const selected = env;
-      for (const tab of nav.children) tab.setAttribute('aria-pressed', tab.textContent.toLowerCase() === env);
+    let active;
+    for (const tab of nav.children) tab.onclick = () => load(tab);
+    async function load(selected) {
+      active = selected;
+      for (const tab of nav.children) tab.setAttribute('aria-pressed', tab === selected);
       list.replaceChildren();
       statusLine.textContent = 'Loading…';
       try {
@@ -184,8 +176,8 @@
         if (response.status === 401) return location.reload();
         if (!response.ok) throw Error();
         const data = await response.json();
-        if (selected !== env) return;
-        for (const { id, key, enabled } of data.filter((f) => f.id.endsWith('/' + env))) {
+        if (selected !== active) return;
+        for (const { id, key, enabled } of data.filter((f) => f.id.endsWith('/' + selected.value))) {
           const row = document.createElement('article'),
             product = document.createElement('strong'),
             label = document.createElement('code'),
@@ -202,7 +194,7 @@
           toggle.onclick = async () => {
             const next = toggle.getAttribute('aria-checked') !== 'true';
             if (
-              selected === 'production' &&
+              selected.value === 'production' &&
               !confirm(
                 'Turn ' +
                   key +
@@ -224,8 +216,8 @@
               if (result.status === 401) return location.reload();
               if (!result.ok) throw Error();
               show((await result.json()).enabled);
-              if (selected === env)
-                statusLine.textContent = 'Saved ' + key + ' in ' + env + '. Allow a few seconds for refresh.';
+              if (selected === active)
+                statusLine.textContent = 'Saved ' + key + ' in ' + selected.textContent + '. Allow a few seconds for refresh.';
             } catch {
               statusLine.textContent = 'Save failed. Reload to check the current value.';
             } finally {
@@ -235,11 +227,11 @@
           row.append(product, label, toggle);
           list.append(row);
         }
-        statusLine.textContent = list.children.length + ' flags in ' + env;
+        statusLine.textContent = list.children.length + ' flags in ' + selected.textContent;
       } catch {
         statusLine.textContent = 'Could not load flags. Reload to try again.';
       }
     }
-    load();
+    load(nav.firstElementChild);
   </script>
 </html>

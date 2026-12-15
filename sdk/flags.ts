@@ -9,7 +9,8 @@ if (endpoint && apiKey) {
   OpenFeature.setProvider('vertile', new OFREPProvider({
     baseUrl: endpoint,
     headers: [['Authorization', 'Bearer ' + apiKey]],
-    timeoutMs: 500,
+    // Local development reaches the hosted service over the public network.
+    timeoutMs: process.env.NODE_ENV === 'production' ? 500 : 3000,
   }));
 }
 
